@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NDK Photo Journal</title>
+<link rel="stylesheet" href="static/app.css">
+</head>
+<body>
+
+<header id="banner" class="banner blue">
+  <div class="banner-main">
+    <div>
+      <h1>NDK <span class="accent">Photo Journal</span></h1>
+      <p class="sub">Persistent data on Nutanix — snapshot, replicate, restore</p>
+    </div>
+    <div class="conn">
+      <div class="conn-label">Served by</div>
+      <div class="conn-name" id="conn-name">connecting…</div>
+      <div class="conn-meta">pod <span id="conn-pod">—</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="moved" class="moved" hidden></div>
+
+  <section class="tiles">
+    <div class="tile" id="tile-cluster">
+      <div class="tile-head"><span class="dot"></span>Cluster</div>
+      <div class="tile-main">—</div>
+      <div class="tile-sub"></div>
+    </div>
+    <div class="tile" id="tile-pod">
+      <div class="tile-head"><span class="dot"></span>Pod</div>
+      <div class="tile-main">—</div>
+      <div class="tile-sub"></div>
+    </div>
+    <div class="tile" id="tile-volume">
+      <div class="tile-head"><span class="dot"></span>Volume</div>
+      <div class="tile-main">—</div>
+      <div class="tile-sub"></div>
+    </div>
+    <div class="tile" id="tile-disk">
+      <div class="tile-head"><span class="dot"></span>Disk</div>
+      <div class="tile-main">—</div>
+      <div class="tile-sub"></div>
+    </div>
+  </section>
+  <div id="errors" class="hint err" hidden></div>
+
+  <div class="cols">
+    <section class="card capture">
+      <h2>Take photo</h2>
+      <input id="file" type="file" accept="image/*" capture="environment" hidden>
+      <div class="row">
+        <button type="button" id="btn-photo" class="primary">📷 Take photo</button>
+        <button type="button" id="btn-cam" class="secondary" hidden>Use webcam</button>
+        <button type="button" id="btn-snap" class="secondary" hidden>Snap</button>
+      </div>
+      <video id="video" class="video" autoplay playsinline muted hidden></video>
+      <div id="preview" class="preview" hidden>
+        <img id="preview-img" alt="Selected photo">
+        <button type="button" id="btn-clear" class="secondary small">Remove</button>
+      </div>
+      <form id="form" autocomplete="off">
+        <label>Comment
+          <textarea id="comment" rows="3" maxlength="500" required
+            placeholder="What is this a picture of?"></textarea>
+        </label>
+        <label>Author
+          <input id="author" maxlength="60" placeholder="optional">
+        </label>
+        <div class="row">
+          <button type="submit" id="btn-submit">Save to the volume</button>
+          <span class="hint" id="msg"></span>
+        </div>
+      </form>
+    </section>
+
+    <section class="card gallery">
+      <h2>Journal <span class="badge" id="count"></span></h2>
+      <ul id="photos" class="photos"></ul>
+      <p class="empty" id="empty">No photos yet.</p>
+    </section>
+  </div>
+</main>
+
+<footer id="footer">—</footer>
+<script src="static/app.js"></script>
+</body>
+</html>

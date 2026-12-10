@@ -1,0 +1,17 @@
+# Tells NDK which objects to snapshot together as one application.
+#
+# Field names differ between NDK versions: check the installed CRD first, e.g.
+#   kubectl explain application.dataservices.nutanix.com --recursive
+#   kubectl explain applicationsnapshot.dataservices.nutanix.com --recursive
+# and adjust spec.applicationSelector if your CRD nests it differently.
+apiVersion: dataservices.nutanix.com/v1alpha1
+kind: Application
+metadata:
+  name: ndk-photo-journal
+  namespace: ndk-demo
+spec:
+  applicationSelector:
+    resourceLabelSelectors:
+      - labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: ndk-photo-journal

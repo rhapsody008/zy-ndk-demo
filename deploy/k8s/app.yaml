@@ -1,0 +1,159 @@
+# The application itself (namespace ndk-demo). Apply on the SOURCE cluster only; NDK restores these
+# objects on the target. Every object carries app.kubernetes.io/name: ndk-photo-journal for the NDK selector.
+#   kubectl apply -f deploy/k8s/app.yaml --kubeconfig <cluster>.conf
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ndk-photo-journal
+  namespace: ndk-demo
+  labels:
+    app.kubernetes.io/name: ndk-photo-journal
+---
+# Namespace-scoped reads: the pod's PVC, and the pod itself to find that PVC.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ndk-photo-journal
+  namespace: ndk-demo
+  labels:
+    app.kubernetes.io/name: ndk-photo-journal
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "persistentvolumeclaims"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ndk-photo-journal
+  namespace: ndk-demo
+  labels:
+    app.kubernetes.io/name: ndk-photo-journal
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ndk-photo-journal
+subjects:
+  - kind: ServiceAccount
+    name: ndk-photo-journal
+    namespace: ndk-demo
+---
+# The volume the whole demo is about. It is what NDK snapshots and restores.
+# storageClassName: change it to the StorageClass on your cluster, e.g.
+# `kubectl get sc` -> nutanix-volume (Nutanix CSI) or nutanix-volume-<pool>.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ndk-photo-journal-data
+  namespace: ndk-demo
+  labels:
+    app.kubernetes.io/name: ndk-photo-journal
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: nutanix-volume
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ndk-photo-journal
+  namespace: ndk-demo
+  labels:
+    app.kubernetes.io/name: ndk-photo-journal
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # the PVC is ReadWriteOnce: the old pod must go first
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ndk-photo-journal
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ndk-photo-journal
+    spec:
+      serviceAccountName: ndk-photo-journal
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: ghcr.io/rhapsody008/zy-ndk-demo:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: PORT
+              value: "8080"
+            - name: DATA_DIR
+              value: /data
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 300m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: ndk-photo-journal-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ndk-photo-journal
+  namespace: ndk-demo
+  labels:
+    app.kubernetes.io/name: ndk-photo-journal
+spec:
+  type: LoadBalancer # Nutanix CCM hands out the VIP; open http://<external-ip>/
+  selector:
+    app.kubernetes.io/name: ndk-photo-journal
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

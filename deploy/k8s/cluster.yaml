@@ -1,0 +1,44 @@
+# Cluster-scoped prerequisites. Apply on EVERY cluster (source and restore/replication target):
+# an NDK Application snapshot only carries namespaced objects.
+#   kubectl apply -f deploy/k8s/cluster.yaml --kubeconfig <cluster>.conf
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ndk-demo
+  labels:
+    app.kubernetes.io/name: ndk-photo-journal
+---
+# Cluster-scoped reads: the node (for the cluster name), the PV (for the CSI
+# volume handle) and the kube-system namespace (for the cluster ID).
+#
+# NOTE: an NDK Application snapshot and restore covers namespaced resources.
+# ClusterRoles and ClusterRoleBindings are NOT captured, so this file must be
+# applied separately on BOTH clusters before the app runs there.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ndk-photo-journal
+  labels:
+    app.kubernetes.io/name: ndk-photo-journal
+rules:
+  - apiGroups: [""]
+    resources: ["nodes", "persistentvolumes", "namespaces"]
+    verbs: ["get"]
+---
+# Cluster-scoped RBAC is not part of an NDK application snapshot: apply this on
+# both the source and the target cluster (see the ClusterRole above).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ndk-photo-journal
+  labels:
+    app.kubernetes.io/name: ndk-photo-journal
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: ndk-photo-journal
+subjects:
+  - kind: ServiceAccount
+    name: ndk-photo-journal
+    namespace: ndk-demo

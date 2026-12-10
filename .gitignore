@@ -1,0 +1,11 @@
+# Local data written by `make run`
+data/
+
+# Build output
+bin/
+
+# Editor / OS noise
+.DS_Store
+.idea/
+.vscode/
+data-*/

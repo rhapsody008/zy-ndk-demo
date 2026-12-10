@@ -1,0 +1,16 @@
+# One snapshot of the application above. Wait for it to reach Ready before you
+# restore or replicate; restoring is done in the NDK UI or with a
+# RestorePoint / Remote object, which this demo does not ship (see README).
+#
+# Field names differ between NDK versions: verify with
+#   kubectl explain applicationsnapshot.dataservices.nutanix.com --recursive
+apiVersion: dataservices.nutanix.com/v1alpha1
+kind: ApplicationSnapshot
+metadata:
+  name: ndk-photo-journal-1
+  namespace: ndk-demo
+spec:
+  source:
+    applicationRef:
+      name: ndk-photo-journal
+  expiresAfter: 24h

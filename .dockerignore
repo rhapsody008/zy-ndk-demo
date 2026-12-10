@@ -1,0 +1,7 @@
+.git
+data
+bin
+README.md
+deploy
+Dockerfile
+.dockerignore
