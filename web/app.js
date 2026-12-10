@@ -99,7 +99,7 @@ function renderInfo(info) {
 
 async function loadInfo() {
   try {
-    const res = await fetch("/api/info", { cache: "no-store" });
+    const res = await fetch("api/info", { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     renderInfo(await res.json());
   } catch (e) {
@@ -114,7 +114,7 @@ async function loadInfo() {
 
 function photoCard(p) {
   const img = el("img");
-  img.src = "/api/photos/" + encodeURIComponent(p.id) + "/image";
+  img.src = "api/photos/" + encodeURIComponent(p.id) + "/image";
   img.alt = p.comment;
   img.loading = "lazy";
 
@@ -138,7 +138,7 @@ function photoCard(p) {
 
 async function loadPhotos() {
   try {
-    const res = await fetch("/api/photos", { cache: "no-store" });
+    const res = await fetch("api/photos", { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const list = (await res.json()).photos || [];
     $("photos").replaceChildren(...list.map(photoCard));
@@ -211,7 +211,7 @@ $("form").addEventListener("submit", async (ev) => {
   btn.disabled = true;
   setMsg("Saving to the volume…", "");
   try {
-    const res = await fetch("/api/photos", { method: "POST", body: form });
+    const res = await fetch("api/photos", { method: "POST", body: form });
     const body = await res.json().catch(() => null);
     if (!res.ok) throw new Error((body && body.error) || `HTTP ${res.status}`);
     $("comment").value = "";

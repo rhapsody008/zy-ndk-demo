@@ -19,5 +19,5 @@ docker-build:
 	docker build --target app --build-arg VERSION=$(VERSION) -t $(IMAGE):$(VERSION) -t $(IMAGE):latest .
 
 docker-push:
-	docker buildx build --platform linux/amd64 --build-arg VERSION=$(VERSION) \
+	docker buildx build --platform linux/amd64,linux/arm64 --build-arg VERSION=$(VERSION) \
 	  -t $(IMAGE):$(VERSION) -t $(IMAGE):latest --push .

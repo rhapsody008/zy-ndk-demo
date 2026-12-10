@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -65,11 +66,12 @@ func main() {
 		os.Exit(1)
 	}
 
-	srv := &server.Server{DataDir: dataDir, Log: log, Info: gatherer, Photos: store}
+	basePath := strings.TrimRight("/"+strings.Trim(os.Getenv("BASE_PATH"), "/"), "/") // "" or "/ndkdemo"
+	srv := &server.Server{BasePath: basePath, DataDir: dataDir, Log: log, Info: gatherer, Photos: store}
 	hs := &http.Server{Addr: addr, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout: 2 * time.Minute, WriteTimeout: 2 * time.Minute}
 	go func() {
-		log.Info("listening", "addr", addr, "data_dir", dataDir, "version", version, "cluster", first.ClusterName,
+		log.Info("listening", "addr", addr, "data_dir", dataDir, "version", version, "base_path", basePath, "cluster", first.ClusterName,
 			"pod", first.PodName, "volume_id", identity.VolumeID, "born_on_cluster", identity.CreatedOnCluster)
 		if err := hs.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Error("listen", "err", err)

@@ -26,25 +26,30 @@ const (
 
 // Server holds the handler set.
 type Server struct {
-	DataDir string
-	Log     *slog.Logger
-	Info    *info.Gatherer
-	Photos  *photos.Store
+	BasePath string // URL prefix such as "/ndkdemo"; "" serves at the root
+	DataDir  string
+	Log      *slog.Logger
+	Info     *info.Gatherer
+	Photos   *photos.Store
 }
 
-// Handler returns the routing tree for the app.
+// Handler returns the routing tree for the app. App routes live under
+// BasePath (behind an Ingress path); the probes stay at the root for the kubelet.
+// Routes are registered with the prefix rather than stripped, so ServeMux's own
+// trailing-slash redirects keep the prefix.
 func (s *Server) Handler() http.Handler {
+	p := s.BasePath
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, "ok\n")
 	})
 	mux.HandleFunc("GET /readyz", s.handleReady)
-	mux.HandleFunc("GET /api/info", s.handleInfo)
-	mux.HandleFunc("GET /api/photos", s.handleList)
-	mux.HandleFunc("POST /api/photos", s.handleCreate)
-	mux.HandleFunc("GET /api/photos/{id}/image", s.handleImage)
-	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.FS(web.FS))))
-	mux.HandleFunc("GET /{$}", s.handleIndex)
+	mux.HandleFunc("GET "+p+"/api/info", s.handleInfo)
+	mux.HandleFunc("GET "+p+"/api/photos", s.handleList)
+	mux.HandleFunc("POST "+p+"/api/photos", s.handleCreate)
+	mux.HandleFunc("GET "+p+"/api/photos/{id}/image", s.handleImage)
+	mux.Handle("GET "+p+"/static/", http.StripPrefix(p+"/static/", http.FileServer(http.FS(web.FS))))
+	mux.HandleFunc("GET "+p+"/{$}", s.handleIndex)
 	return mux
 }
 

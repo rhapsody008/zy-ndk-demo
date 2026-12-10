@@ -95,6 +95,8 @@ spec:
               value: "8080"
             - name: DATA_DIR
               value: /data
+            - name: BASE_PATH # must match the Ingress path below
+              value: /ndkdemo
             - name: POD_NAME
               valueFrom:
                 fieldRef:
@@ -150,10 +152,34 @@ metadata:
   labels:
     app.kubernetes.io/name: ndk-photo-journal
 spec:
-  type: LoadBalancer # Nutanix CCM hands out the VIP; open http://<external-ip>/
+  type: ClusterIP # exposed through the Ingress below
   selector:
     app.kubernetes.io/name: ndk-photo-journal
   ports:
     - name: http
       port: 80
       targetPort: http
+---
+# Path-only Ingress on the NKP Traefik (no host): https://<kommander-traefik-ip>/ndkdemo/
+# The app serves under BASE_PATH itself, so no strip-prefix middleware is needed.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ndk-photo-journal
+  namespace: ndk-demo
+  labels:
+    app.kubernetes.io/name: ndk-photo-journal
+  annotations:
+    traefik.ingress.kubernetes.io/router.tls: "true"
+spec:
+  ingressClassName: kommander-traefik
+  rules:
+    - http:
+        paths:
+          - path: /ndkdemo
+            pathType: Prefix
+            backend:
+              service:
+                name: ndk-photo-journal
+                port:
+                  name: http

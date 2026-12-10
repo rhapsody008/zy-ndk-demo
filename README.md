@@ -63,7 +63,7 @@ make run DATA_DIR=./data-b PORT=8081 CLUSTER_NAME=cluster-b   # different banner
 
 ```sh
 make docker-build              # ghcr.io/rhapsody008/zy-ndk-demo:<version> and :latest, local arch
-make docker-push               # buildx --platform linux/amd64 --push
+make docker-push               # buildx --platform linux/amd64,linux/arm64 --push
 IMAGE=ghcr.io/you/zy-ndk-demo make docker-push
 ```
 
@@ -71,10 +71,15 @@ IMAGE=ghcr.io/you/zy-ndk-demo make docker-push
 
 ```sh
 kubectl apply -f deploy/k8s/cluster.yaml --kubeconfig ~/.kube/cluster-a.conf   # namespace + cluster-scoped RBAC
-kubectl apply -f deploy/k8s/app.yaml --kubeconfig ~/.kube/cluster-a.conf       # SA, Role, PVC, Deployment, Service
-kubectl -n ndk-demo get svc ndk-photo-journal -w   # wait for the LoadBalancer IP
-open http://<external-ip>/
+kubectl apply -f deploy/k8s/app.yaml --kubeconfig ~/.kube/cluster-a.conf       # SA, Role, PVC, Deployment, Service, Ingress
+# Traefik EXTERNAL-IP: namespace kommander on the management cluster, the workspace namespace on a workload cluster
+kubectl get svc -A -l app.kubernetes.io/name=traefik --kubeconfig ~/.kube/cluster-a.conf
+open https://<traefik-ip>/ndkdemo/
 ```
+
+The app is exposed by a path-only Ingress (`/ndkdemo`, class `kommander-traefik`, TLS with Traefik's default
+certificate) and serves under that prefix itself (`BASE_PATH=/ndkdemo`; keep the two in sync). Over HTTPS the webcam button
+appears (some browsers still block the camera after a certificate warning). Locally `BASE_PATH` is unset and the app serves at `/`.
 
 The PVC in `deploy/k8s/app.yaml` asks for `storageClassName: nutanix-volume` — change it to your Nutanix CSI StorageClass.
 The PVC is `ReadWriteOnce`, so the Deployment is `replicas: 1` with `strategy: Recreate`.

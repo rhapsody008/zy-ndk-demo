@@ -153,3 +153,41 @@ func TestNoDeleteRoute(t *testing.T) {
 		t.Errorf("photo disappeared after DELETE: %+v", list)
 	}
 }
+
+func TestBasePath(t *testing.T) {
+	dir := t.TempDir()
+	store, err := photos.New(dir)
+	if err != nil {
+		t.Fatalf("photos.New: %v", err)
+	}
+	h := (&Server{
+		BasePath: "/ndkdemo",
+		DataDir:  dir,
+		Log:      slog.New(slog.DiscardHandler),
+		Info:     &info.Gatherer{DataDir: dir},
+		Photos:   store,
+	}).Handler()
+	for path, want := range map[string]int{
+		"/ndkdemo/":              http.StatusOK,
+		"/ndkdemo/api/photos":    http.StatusOK,
+		"/ndkdemo/static/app.js": http.StatusOK,
+		"/ndkdemo":               http.StatusTemporaryRedirect,
+		"/healthz":               http.StatusOK,
+		"/readyz":                http.StatusOK,
+		"/api/photos":            http.StatusNotFound,
+	} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		if rec.Code != want {
+			t.Errorf("GET %s = %d, want %d", path, rec.Code, want)
+		}
+	}
+	// Trailing-slash redirects must stay under the prefix.
+	for _, path := range []string{"/ndkdemo", "/ndkdemo/static"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		if loc := rec.Header().Get("Location"); loc != path+"/" {
+			t.Errorf("GET %s redirects to %q, want %q", path, loc, path+"/")
+		}
+	}
+}
