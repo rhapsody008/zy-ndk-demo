@@ -38,6 +38,7 @@ type Info struct {
 	PVCCreated   string `json:"pvc_created"`
 	RestoredFrom string `json:"restored_from,omitempty"`
 	PV           string `json:"pv"`
+	PVUID        string `json:"pv_uid"`
 	PVHandle     string `json:"pv_handle"`
 
 	DataPath   string `json:"data_path"`
@@ -197,6 +198,7 @@ func (g *Gatherer) volume(ctx context.Context, out *Info) {
 	var pv struct {
 		Metadata struct {
 			Name string `json:"name"`
+			UID  string `json:"uid"`
 		} `json:"metadata"`
 		Spec struct {
 			CSI struct {
@@ -208,7 +210,7 @@ func (g *Gatherer) volume(ctx context.Context, out *Info) {
 		g.fail(out, "pv %s: %v", claim.Spec.VolumeName, err)
 		return
 	}
-	out.PV, out.PVHandle = pv.Metadata.Name, pv.Spec.CSI.VolumeHandle
+	out.PV, out.PVUID, out.PVHandle = pv.Metadata.Name, pv.Metadata.UID, pv.Spec.CSI.VolumeHandle
 }
 
 func (g *Gatherer) namespace() string {

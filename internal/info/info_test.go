@@ -60,7 +60,7 @@ func routes(mountPath string) map[string]string {
 			"status": {"capacity": {"storage": "1Gi"}}
 		}`,
 		"/api/v1/persistentvolumes/pvc-abc": `{
-			"metadata": {"name": "pvc-abc"},
+			"metadata": {"name": "pvc-abc", "uid": "uid-pv-1"},
 			"spec": {"csi": {"volumeHandle": "00000000-1111-2222-3333-444444444444"}}
 		}`,
 	}
@@ -111,8 +111,8 @@ func TestGather(t *testing.T) {
 	if in.RestoredFrom != "VolumeSnapshot/ndk-snap-1" {
 		t.Errorf("restored from = %q", in.RestoredFrom)
 	}
-	if in.PV != "pvc-abc" || in.PVHandle != "00000000-1111-2222-3333-444444444444" {
-		t.Errorf("pv = %q handle %q", in.PV, in.PVHandle)
+	if in.PV != "pvc-abc" || in.PVUID != "uid-pv-1" || in.PVHandle != "00000000-1111-2222-3333-444444444444" {
+		t.Errorf("pv = %q uid %q handle %q", in.PV, in.PVUID, in.PVHandle)
 	}
 
 	if in.DataPath != g.DataDir || in.TotalBytes == 0 {

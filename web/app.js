@@ -83,7 +83,7 @@ function renderInfo(info) {
     ["PVC", info.pvc, join(info.storage_class, info.capacity, info.pvc_uid && "uid " + info.pvc_uid,
       info.pvc_created && "created " + fmtTime(info.pvc_created))],
     info.restored_from && ["Restored", "from " + info.restored_from],
-    ["PV", info.pv],
+    ["PV", info.pv, info.pv_uid && "uid " + info.pv_uid],
     ["CSI volume", info.pv_handle],
     ["Born", id.created_on_cluster && "on cluster " + id.created_on_cluster,
       join(id.created_at && fmtTime(id.created_at), id.volume_id && "volume id " + id.volume_id)],
