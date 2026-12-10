@@ -1,9 +1,16 @@
-# Tells NDK which objects to snapshot together as one application.
+# NDK Application for the photo journal. Apply on the PRIMARY cluster only.
+# Checked against NDK 2.3.0 (dataservices.nutanix.com/v1alpha1) with `kubectl explain`.
 #
-# Field names differ between NDK versions: check the installed CRD first, e.g.
-#   kubectl explain application.dataservices.nutanix.com --recursive
-#   kubectl explain applicationsnapshot.dataservices.nutanix.com --recursive
-# and adjust spec.applicationSelector if your CRD nests it differently.
+# Selects every namespaced object labelled app.kubernetes.io/name=ndk-photo-journal in ndk-demo:
+# ServiceAccount, Role, RoleBinding, PVC, Deployment, Service, Ingress (+ the generated ReplicaSet,
+# Pod and EndpointSlice). CiliumEndpoint also inherits the pod label; it is per-cluster runtime
+# state, so it is excluded (field practice).
+#
+# Not captured (cluster-scoped): Namespace, ClusterRole, ClusterRoleBinding. Apply
+# deploy/k8s/cluster.yaml on the replication cluster as well.
+#
+#   kubectl apply -f deploy/ndk/application.yaml --kubeconfig <primary>.conf
+#   kubectl get applications -n ndk-demo --kubeconfig <primary>.conf      # wait for ACTIVE True
 apiVersion: dataservices.nutanix.com/v1alpha1
 kind: Application
 metadata:
@@ -15,3 +22,10 @@ spec:
       - labelSelector:
           matchLabels:
             app.kubernetes.io/name: ndk-photo-journal
+        excludeResources:
+          - group: cilium.io
+            kind: CiliumEndpoint
+  # Defaults, shown for clarity: start watching now, build config from the live cluster.
+  # (incarnation defaults to 0 and is bumped by NDK on failover; don't set it.)
+  start: true
+  useExistingConfig: false

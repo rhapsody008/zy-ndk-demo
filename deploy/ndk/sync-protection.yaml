@@ -1,0 +1,32 @@
+# Sync replication of the photo journal to the replication cluster. Apply on the PRIMARY only.
+# Checked against NDK 2.3.0 (dataservices.nutanix.com/v1alpha1) with `kubectl explain`.
+#
+# Sync: no JobScheduler, no scheduleName, no retentionPolicy, exactly one ReplicationTarget.
+# NDK then creates an HAApplication (`haa`) on both clusters.
+# ProtectionPlan.spec is immutable: to change it, delete and recreate.
+#
+# Prereqs: Application ndk-photo-journal ACTIVE; ReplicationTarget replication-to-workload-2
+# AVAILABLE in ndk-demo; deploy/k8s/cluster.yaml applied on the replication cluster.
+#
+#   kubectl apply -f deploy/ndk/sync-protection.yaml --kubeconfig <primary>.conf
+#   kubectl get haa -n ndk-demo --kubeconfig <primary>.conf      # SERVING True,  SYNCHRONIZED True
+#   kubectl get haa -n ndk-demo --kubeconfig <replica>.conf      # SERVING False, SYNCHRONIZED True
+apiVersion: dataservices.nutanix.com/v1alpha1
+kind: ProtectionPlan
+metadata:
+  name: ndk-photo-journal-sync
+  namespace: ndk-demo
+spec:
+  protectionType: sync
+  replicationConfigs:
+    - replicationTargetName: replication-to-workload-2
+---
+apiVersion: dataservices.nutanix.com/v1alpha1
+kind: AppProtectionPlan
+metadata:
+  name: ndk-photo-journal-sync
+  namespace: ndk-demo
+spec:
+  applicationName: ndk-photo-journal
+  protectionPlanNames:
+    - ndk-photo-journal-sync
