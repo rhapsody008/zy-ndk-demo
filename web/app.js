@@ -29,11 +29,20 @@ function bannerClass(name) {
   return COLORS[h % COLORS.length];
 }
 
-function setTile(id, state, main, sub) {
+// rows: [label, value, detail?]; one resource per row, falsy rows are skipped.
+function setTile(id, state, rows) {
   const tile = $(id);
   tile.className = "tile " + (state || "");
-  tile.querySelector(".tile-main").textContent = main;
-  tile.querySelector(".tile-sub").textContent = sub || "";
+  const dl = tile.querySelector(".kv");
+  dl.replaceChildren();
+  for (const row of rows.filter(Boolean)) {
+    const [label, value, detail] = row;
+    dl.append(el("dt", "", label));
+    const dd = el("dd");
+    dd.append(el("span", "kv-val", show(value)));
+    if (detail) dd.append(el("span", "kv-detail", detail));
+    dl.append(dd);
+  }
 }
 
 function el(tag, cls, text) {
@@ -51,7 +60,7 @@ function setMsg(text, cls) {
 
 // ---- Info panel ----
 
-const lines = (...parts) => parts.filter(Boolean).join("\n");
+const join = (...parts) => parts.filter(Boolean).join(" · ");
 
 function renderInfo(info) {
   const id = info.identity || {};
@@ -61,29 +70,27 @@ function renderInfo(info) {
   $("conn-pod").textContent = show(info.pod_name);
   $("footer").textContent = (info.in_cluster ? "in cluster" : "local run") + " · data " + show(info.data_path);
 
-  setTile("tile-cluster", info.in_cluster ? "ok" : "warn",
-    info.in_cluster ? show(info.cluster_name) : "Not in Kubernetes",
-    info.in_cluster ? "cluster id " + show(info.cluster_id) : "local run: no Kubernetes API");
+  setTile("tile-cluster", info.in_cluster ? "ok" : "warn", [
+    ["Cluster", info.in_cluster ? info.cluster_name : "not in Kubernetes",
+      info.in_cluster ? "id " + show(info.cluster_id) : "local run: no Kubernetes API"],
+    ["Namespace", info.pod_namespace],
+    ["Pod", info.pod_name, info.pod_ip && "ip " + info.pod_ip],
+    ["Node", info.pod_node],
+  ]);
 
-  setTile("tile-pod", info.in_cluster ? "ok" : "warn", show(info.pod_name), lines(
-    `ns ${show(info.pod_namespace)}`,
-    `node ${show(info.pod_node)}`,
-    `ip ${show(info.pod_ip)}`));
-
-  // The birth certificate lives in the volume tile: same volume, maybe a new cluster.
-  setTile("tile-volume", info.pvc ? (info.pv ? "ok" : "warn") : "err", show(info.pvc), lines(
-    `pv ${show(info.pv)} · csi.volumeHandle ${show(info.pv_handle)}`,
-    `pvc uid ${show(info.pvc_uid)}`,
-    [info.storage_class, info.capacity, info.pvc_created && "created " + fmtTime(info.pvc_created)]
-      .filter(Boolean).join(" · "),
-    info.restored_from && "restored from " + info.restored_from,
-    `born ${fmtTime(id.created_at)} on cluster ${show(id.created_on_cluster)} · volume ${show(id.volume_id)}`));
-
-  setTile("tile-disk", info.disk_error ? "err" : "ok",
-    `${show(info.photos)} ${info.photos === 1 ? "photo" : "photos"}`, lines(
-      `${fmtBytes(info.photo_bytes)} of images`,
-      `${fmtBytes(info.used_bytes)} used · ${fmtBytes(info.free_bytes)} free of ${fmtBytes(info.total_bytes)}`,
-      info.disk_error));
+  // The birth certificate sits with the volume: same volume, maybe a new cluster.
+  setTile("tile-storage", info.disk_error || !info.pvc ? "err" : (info.pv ? "ok" : "warn"), [
+    ["PVC", info.pvc, join(info.storage_class, info.capacity, info.pvc_uid && "uid " + info.pvc_uid,
+      info.pvc_created && "created " + fmtTime(info.pvc_created))],
+    info.restored_from && ["Restored", "from " + info.restored_from],
+    ["PV", info.pv],
+    ["CSI volume", info.pv_handle],
+    ["Born", id.created_on_cluster && "on cluster " + id.created_on_cluster,
+      join(id.created_at && fmtTime(id.created_at), id.volume_id && "volume id " + id.volume_id)],
+    ["Disk", info.disk_error || `${fmtBytes(info.used_bytes)} used of ${fmtBytes(info.total_bytes)}`,
+      !info.disk_error && `${fmtBytes(info.free_bytes)} free`],
+    ["Photos", `${show(info.photos)} ${info.photos === 1 ? "photo" : "photos"}`, `${fmtBytes(info.photo_bytes)} of images`],
+  ]);
 
   const bornElsewhere = id.created_on_cluster_id && info.cluster_id && id.created_on_cluster_id !== info.cluster_id;
   $("moved").hidden = !bornElsewhere;
