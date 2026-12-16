@@ -81,7 +81,8 @@ The app is exposed by a path-only Ingress (`/ndkdemo`, class `kommander-traefik`
 certificate) and serves under that prefix itself (`BASE_PATH=/ndkdemo`; keep the two in sync). Over HTTPS the webcam button
 appears (some browsers still block the camera after a certificate warning). Locally `BASE_PATH` is unset and the app serves at `/`.
 
-The PVC in `deploy/k8s/app.yaml` asks for `storageClassName: nutanix-volume` — change it to your Nutanix CSI StorageClass.
+The PVC in `deploy/k8s/app.yaml` uses `nutanix-volume-iscsi`, created by `deploy/k8s/cluster.yaml` (iSCSI-attached; NDK sync
+replication rejects hypervisor-attached volumes, which the NKP default `nutanix-volume` may use). Set its `storageContainer`.
 The PVC is `ReadWriteOnce`, so the Deployment is `replicas: 1` with `strategy: Recreate`.
 
 Cluster-scoped RBAC (`nodes`, `persistentvolumes`, `namespaces`) is **not** part of an NDK application snapshot, so

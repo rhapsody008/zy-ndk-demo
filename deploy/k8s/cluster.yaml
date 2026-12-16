@@ -1,4 +1,4 @@
-# Cluster-scoped prerequisites. Apply on EVERY cluster (source and restore/replication target):
+# Cluster-scoped prerequisites (namespace, RBAC, StorageClass). Apply on EVERY cluster (source and restore/replication target):
 # an NDK Application snapshot only carries namespaced objects.
 #   kubectl apply -f deploy/k8s/cluster.yaml --kubeconfig <cluster>.conf
 ---
@@ -42,3 +42,30 @@ subjects:
   - kind: ServiceAccount
     name: ndk-photo-journal
     namespace: ndk-demo
+---
+# iSCSI-attached Nutanix Volumes StorageClass for the app PVC. Same name and storage container
+# on both clusters (NDK replication requirement). Copy of the NKP default nutanix-volume with
+# hypervisorAttached DISABLED; needs the Prism Element Data Services IP and iscsid on the nodes.
+# Parameters are immutable: if one already exists with other values, delete and recreate it.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: nutanix-volume-iscsi
+  labels:
+    app.kubernetes.io/name: ndk-photo-journal
+provisioner: csi.nutanix.com
+parameters:
+  csi.storage.k8s.io/fstype: ext4
+  csi.storage.k8s.io/provisioner-secret-name: nutanix-csi-credentials
+  csi.storage.k8s.io/provisioner-secret-namespace: ntnx-system
+  csi.storage.k8s.io/node-publish-secret-name: nutanix-csi-credentials
+  csi.storage.k8s.io/node-publish-secret-namespace: ntnx-system
+  csi.storage.k8s.io/controller-expand-secret-name: nutanix-csi-credentials
+  csi.storage.k8s.io/controller-expand-secret-namespace: ntnx-system
+  storageContainer: SelfServiceContainer # change to your container; must match on both clusters
+  storageType: NutanixVolumes
+  flashMode: DISABLED
+  hypervisorAttached: DISABLED
+reclaimPolicy: Delete
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true

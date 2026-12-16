@@ -39,9 +39,10 @@ subjects:
     name: ndk-photo-journal
     namespace: ndk-demo
 ---
-# The volume the whole demo is about. It is what NDK snapshots and restores.
-# storageClassName: change it to the StorageClass on your cluster, e.g.
-# `kubectl get sc` -> nutanix-volume (Nutanix CSI) or nutanix-volume-<pool>.
+# The volume the whole demo is about. It is what NDK snapshots and replicates.
+# storageClassName: nutanix-volume-iscsi (from cluster.yaml) attaches the Volume Group over
+# iSCSI. Do not use the NKP default nutanix-volume when it has hypervisorAttached: ENABLED:
+# NDK sync replication rejects those volumes (HypervisorAttachedVolumeProtectionNotSupported).
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -51,7 +52,7 @@ metadata:
     app.kubernetes.io/name: ndk-photo-journal
 spec:
   accessModes: ["ReadWriteOnce"]
-  storageClassName: nutanix-volume
+  storageClassName: nutanix-volume-iscsi
   resources:
     requests:
       storage: 1Gi
